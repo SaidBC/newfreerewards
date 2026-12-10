@@ -6,7 +6,8 @@ import { getDictionary, localizePath, type Locale } from "@/lib/i18n";
 import { type GameSlug } from "@/types/games";
 import { useEffect, useState } from "react";
 import { isVisited, subscribeToVisitedRewards } from "@/lib/visitedRewards";
-import { Share2 } from "lucide-react";
+import { Share2, Ticket } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const SMARTLINK_URL = "https://omg10.com/4/11769152";
 
@@ -32,6 +33,9 @@ const RewardItem = ({
   const t = getDictionary(locale);
   const [visited, setVisited] = useState(false);
 
+  const isRedemptionCodeReward =
+    slug === "redemption-codes" || (claimUrl?.startsWith("/") ?? false);
+
   useEffect(() => {
     setVisited(isVisited(game, slug));
     const unsub = subscribeToVisitedRewards(() => {
@@ -56,7 +60,19 @@ const RewardItem = ({
   };
 
   return (
-    <li className="relative flex flex-col rounded-lg border bg-card overflow-hidden">
+    <li
+      className={cn(
+        "relative flex flex-col rounded-lg border bg-card overflow-hidden",
+        isRedemptionCodeReward &&
+          "border-amber-400/70 ring-1 ring-amber-400/40 bg-gradient-to-b from-amber-50 to-card shadow-[0_0_16px_-4px_rgba(245,158,11,0.5)] dark:from-amber-950/40 dark:to-card",
+      )}
+    >
+      {isRedemptionCodeReward && (
+        <span className="absolute top-0 left-0 z-10 flex items-center gap-1 rounded-br-md rounded-tl-md bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] font-bold px-1.5 py-0.5 uppercase tracking-tighter shadow-sm">
+          <Ticket className="h-2.5 w-2.5" />
+          {t.common.codesLabel}
+        </span>
+      )}
       {visited && (
         <span className="absolute top-0 right-0 z-10 bg-primary text-primary-foreground text-[8px] font-bold px-1 py-0.5 rounded-bl-md rounded-tr-md uppercase tracking-tighter">
           {t.common.visited}
@@ -87,7 +103,7 @@ const RewardItem = ({
           </p>
         </div>
         <div className="flex flex-col gap-1">
-          {claimUrl && (
+          {claimUrl && !isRedemptionCodeReward && (
             <Button
               size="sm"
               className="text-[9px] sm:text-[10px] w-full h-6 sm:h-7 bg-green-600 hover:bg-green-700 px-1"
@@ -97,15 +113,32 @@ const RewardItem = ({
             </Button>
           )}
           <div className="flex gap-1">
-            <Button size="sm" className="text-[9px] sm:text-[10px] flex-1 min-w-0 h-6 sm:h-7 px-1" asChild>
-              <Link
-                prefetch={false}
-                href={localizePath(locale, `/games/${game}/rewards/${slug}`)}
-                className="truncate"
+            {isRedemptionCodeReward ? (
+              <Button
+                size="sm"
+                className="text-[9px] sm:text-[10px] flex-1 min-w-0 h-6 sm:h-7 px-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 font-bold"
+                asChild
               >
-                {t.common.learnMore}
-              </Link>
-            </Button>
+                <Link
+                  prefetch={false}
+                  href={localizePath(locale, `/games/${game}/rewards/${slug}`)}
+                  className="truncate"
+                >
+                  <Ticket className="h-2.5 w-2.5" />
+                  {t.common.viewCodes}
+                </Link>
+              </Button>
+            ) : (
+              <Button size="sm" className="text-[9px] sm:text-[10px] flex-1 min-w-0 h-6 sm:h-7 px-1" asChild>
+                <Link
+                  prefetch={false}
+                  href={localizePath(locale, `/games/${game}/rewards/${slug}`)}
+                  className="truncate"
+                >
+                  {t.common.learnMore}
+                </Link>
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"

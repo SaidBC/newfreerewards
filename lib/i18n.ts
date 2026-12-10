@@ -101,6 +101,8 @@ export const dictionary = {
         "For feedback, corrections, or partnership requests, please reach out to us via email or follow us on social media.",
       followUs: "Follow Us",
       visited: "Visited",
+      codesLabel: "Codes",
+      viewCodes: "View Codes",
       // Cookie Consent
       cookieConsentTitle: "We Value Your Privacy",
       cookieConsentDescription:
@@ -283,6 +285,8 @@ export const dictionary = {
         "Para comentarios, correcciones o solicitudes de asociación, contáctenos por correo electrónico o síganos en las redes sociales.",
       followUs: "Síguenos",
       visited: "Visitado",
+      codesLabel: "Códigos",
+      viewCodes: "Ver códigos",
       // Cookie Consent
       cookieConsentTitle: "Valoramos Tu Privacidad",
       cookieConsentDescription:
@@ -470,6 +474,8 @@ export const dictionary = {
         "للملاحظات أو التصحيحات أو طلبات الشراكة، يرجى التواصل معنا عبر البريد الإلكتروني أو متابعتنا على وسائل التواصل الاجتماعي.",
       followUs: "تواصل معنا",
       visited: "تمت الزيارة",
+      codesLabel: "الأكواد",
+      viewCodes: "عرض الأكواد",
       // Cookie Consent
       cookieConsentTitle: "نقدر خصوصيتك",
       cookieConsentDescription:

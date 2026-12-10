@@ -52,11 +52,14 @@ export default async function AdminPage() {
     include: { reward: { include: { platform: true } } },
   });
 
-  // Group rewards by platform
+  // Group rewards by platform, excluding redemption-codes rewards since they
+  // are managed through the per-platform "Manage Redemption Codes" action.
   const groupedRewards = platforms
     .map((platform) => ({
       ...platform,
-      rewards: rawRewards.filter((r) => r.platformId === platform.id),
+      rewards: rawRewards.filter(
+        (r) => r.platformId === platform.id && r.slug !== "redemption-codes",
+      ),
     }))
     .filter((group) => group.rewards.length > 0 || true);
 

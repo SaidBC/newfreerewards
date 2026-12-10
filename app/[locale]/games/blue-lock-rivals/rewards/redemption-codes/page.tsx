@@ -69,6 +69,10 @@ export default async function BlueLockRivalsRedemptionPage({
   const locale: Locale = isLocale(requestedLocale) ? requestedLocale : defaultLocale;
   const t = getDictionary(locale);
   const reward = await getRewardBySlug("blue-lock-rivals", "redemption-codes", locale);
+  const currentMonthYear = new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
 
   return (
     <main className="min-h-screen bg-background pt-8 pb-16">
@@ -109,12 +113,14 @@ export default async function BlueLockRivalsRedemptionPage({
         {reward && <RewardEngagementBar rewardId={reward.id} locale={locale} />}
 
         {/* Content Section */}
-        <article className="space-y-12 leading-relaxed">
+        <article className="mt-10 space-y-12 leading-relaxed">
           {/* Working Codes */}
           <section className="rounded-3xl border bg-card/50 p-6 md:p-8 shadow-sm">
             <div className="mb-6 flex items-center gap-3">
               <Gift className="h-6 w-6 text-primary" />
-              <h2 className="text-2xl font-bold">Active Blue Lock Rivals Codes (April 2026)</h2>
+              <h2 className="text-2xl font-bold">
+                Active Blue Lock Rivals Codes ({currentMonthYear})
+              </h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {reward?.content?.filter((b: any) => b.type === "code").map((block: any, idx: number) => (
