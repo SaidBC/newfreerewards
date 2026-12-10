@@ -1,0 +1,81 @@
+import type { SourceConfig } from "./types.js";
+
+export const SOURCES: SourceConfig[] = [
+  {
+    key: "brawlnetwork-clash-royale",
+    platformSlug: "clash-royale",
+    platform: "Clash Royale",
+    url: "https://brawlnetwork.com/cr-rewards/",
+    parser: "brawlnetwork",
+  },
+  {
+    key: "brawlnetwork-clash-of-clans",
+    platformSlug: "clash-of-clans",
+    platform: "Clash of Clans",
+    url: "https://brawlnetwork.com/coc-rewards/",
+    parser: "brawlnetwork",
+  },
+  {
+    key: "brawlnetwork-brawl-stars",
+    platformSlug: "brawl-stars",
+    platform: "Brawl Stars",
+    url: "https://brawlnetwork.com/rewards/",
+    parser: "brawlnetwork",
+  },
+  {
+    key: "beebom-genshin-impact",
+    platformSlug: "genshin-impact",
+    platform: "Genshin Impact",
+    url: "https://beebom.com/genshin-impact-codes-how-redeem/",
+    parser: "beebom",
+  },
+  {
+    key: "game8-genshin-impact",
+    platformSlug: "genshin-impact",
+    platform: "Genshin Impact",
+    url: "https://game8.co/games/Genshin-Impact/archives/304759",
+    parser: "game8",
+  },
+  {
+    key: "game8-honkai-star-rail",
+    platformSlug: "honkai-star-rail",
+    platform: "Honkai: Star Rail",
+    url: "https://game8.co/games/Honkai-Star-Rail/archives/410296",
+    parser: "game8",
+  },
+  {
+    key: "beebom-honkai-star-rail",
+    platformSlug: "honkai-star-rail",
+    platform: "Honkai: Star Rail",
+    url: "https://beebom.com/honkai-star-rail-redeem-codes/",
+    parser: "beebom",
+  },
+  {
+    key: "supercheats-rise-of-kingdoms",
+    platformSlug: "rise-of-kingdoms",
+    platform: "Rise of Kingdoms",
+    url: "https://www.supercheats.com/rise-of-kingdoms-codes",
+    parser: "list-codes",
+  },
+  {
+    key: "pocketgamer-rise-of-kingdoms",
+    platformSlug: "rise-of-kingdoms",
+    platform: "Rise of Kingdoms",
+    url: "https://www.pocketgamer.com/rise-of-kingdoms/redeem-codes/",
+    parser: "list-codes",
+  },
+  {
+    key: "pcgamesn-grow-a-garden",
+    platformSlug: "grow-a-garden",
+    platform: "Grow a Garden",
+    url: "https://www.pcgamesn.com/grow-a-garden/codes",
+    parser: "list-codes",
+  },
+  {
+    key: "beebom-blue-lock-rivals",
+    platformSlug: "blue-lock-rivals",
+    platform: "Blue Lock Rivals",
+    url: "https://beebom.com/blue-lock-rivals-codes/",
+    parser: "beebom",
+  },
+];

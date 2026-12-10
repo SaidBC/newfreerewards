@@ -48,8 +48,9 @@ model Reward {
 }
 
 model ScanResult {
-  id             String     @id @default(auto()) @map("_id") @db.ObjectId
-  status         ScanStatus @default(PENDING)
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  status         ScanStatus   @default(PENDING)
+  reviewStatus   ReviewStatus @default(NEW)
   sourceUrls     String[]
   platformSlug   String?
   summary        Json?
@@ -59,12 +60,32 @@ model ScanResult {
   rawOutput      Json?
   error          String?
   apiKeyName     String?
-  startedAt      DateTime   @default(now())
+  startedAt      DateTime     @default(now())
   completedAt    DateTime?
-  createdAt      DateTime   @default(now())
+  createdAt      DateTime     @default(now())
 
   @@index([status])
+  @@index([reviewStatus])
   @@index([createdAt])
+}
+
+model DiscoveredLink {
+  id            String               @id @default(auto()) @map("_id") @db.ObjectId
+  normalizedKey String               @unique
+  platformSlug  String?
+  title         String?
+  claimUrl      String?
+  code          String?
+  status        DiscoveredLinkStatus @default(NEW)
+  firstSeenAt   DateTime             @default(now())
+  lastSeenAt    DateTime             @default(now())
+  scanResultId  String?              @db.ObjectId
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([platformSlug])
+  @@index([status])
+  @@index([lastSeenAt])
 }
 
 model RewardContent {
@@ -137,6 +158,17 @@ enum ScanStatus {
   PENDING
   COMPLETED
   FAILED
+}
+
+enum ReviewStatus {
+  NEW
+  REVIEWED
+}
+
+enum DiscoveredLinkStatus {
+  NEW
+  APPROVED
+  IGNORED
 }
 
 enum RewardContentType {

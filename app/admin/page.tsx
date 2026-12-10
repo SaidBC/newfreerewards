@@ -8,7 +8,7 @@ import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { RewardList } from "@/components/admin/RewardList";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Plus, Upload, Scan } from "lucide-react";
+import { Plus, Upload, Scan, Radar } from "lucide-react";
 import { RecentActivity } from "@/components/admin/RecentActivity";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +75,12 @@ export default async function AdminPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Button asChild variant="outline">
+            <Link href="/admin/radar" prefetch={false}>
+              <Radar className="w-4 h-4 mr-2" />
+              Reward Radar
+            </Link>
+          </Button>
           <Button asChild variant="outline">
             <Link href="/admin/scan-results" prefetch={false}>
               <Scan className="w-4 h-4 mr-2" />

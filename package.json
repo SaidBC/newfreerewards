@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "scan": "npm --prefix scanner run scan",
+    "scan:dry": "npm --prefix scanner run scan:dry",
     "seed:images": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/upload-cloudinary-images.ts",
     "upload:cloudinary-images": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/upload-cloudinary-images.ts",
     "postinstall": "prisma generate",

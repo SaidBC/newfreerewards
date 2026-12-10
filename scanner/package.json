@@ -1,0 +1,21 @@
+{
+  "name": "reward-radar-scanner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone web scanner that feeds new reward candidates to the Reward Radar admin inbox.",
+  "scripts": {
+    "scan": "tsx src/index.ts",
+    "scan:dry": "tsx src/index.ts --dry-run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.0"
+  }
+}

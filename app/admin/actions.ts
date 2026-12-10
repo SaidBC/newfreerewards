@@ -62,6 +62,8 @@ export async function createReward(formData: FormData) {
     ? new Date(formData.get("expiresAt") as string)
     : null;
   const previewImage = (formData.get("previewImage") as string) || null;
+  const discoveredLinkId =
+    (formData.get("discoveredLinkId") as string) || null;
 
   // Handle translations
   const translations = JSON.parse(
@@ -99,6 +101,13 @@ export async function createReward(formData: FormData) {
     },
     include: { platform: true },
   });
+
+  if (discoveredLinkId) {
+    await prisma.discoveredLink.updateMany({
+      where: { id: discoveredLinkId },
+      data: { status: "APPROVED" },
+    });
+  }
 
   if (reward.platform) {
     revalidatePath(`/games/${reward.platform.slug}`);

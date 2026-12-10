@@ -41,6 +41,7 @@ export default async function NewRewardPage({
   const prefillClaimUrl = single(params.claimUrl);
   const prefillPlatformName = single(params.platformName);
   const prefillDescription = single(params.description);
+  const prefillDiscoveredLinkId = single(params.discoveredLinkId);
   const isPrefill = single(params.fromScan) === "1";
 
   // Resolve the platform by name (case-insensitive) so the dropdown
@@ -83,6 +84,7 @@ export default async function NewRewardPage({
         description: prefillDescription,
         template: selectedTemplate as any,
         contentBlocks: templateContentBlocks,
+        discoveredLinkId: prefillDiscoveredLinkId,
       }
     : selectedTemplate
       ? {

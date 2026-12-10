@@ -94,6 +94,7 @@ export interface RewardPrefill {
   previewImage?: string;
   template?: "SUPERCELL_CODE" | "QR_CODE" | "NONE";
   contentBlocks?: ContentBlock[];
+  discoveredLinkId?: string;
 }
 
 export function RewardForm({
@@ -205,6 +206,9 @@ export function RewardForm({
       },
     }));
     formData.append("contentBlocks", JSON.stringify(normalizedBlocks));
+    if (prefill?.discoveredLinkId) {
+      formData.append("discoveredLinkId", prefill.discoveredLinkId);
+    }
 
     if (isEditing) {
       await updateReward(reward.id, formData);

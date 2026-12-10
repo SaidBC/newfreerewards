@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ScanResult } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ import {
   Trash2,
   Plus,
   FileText,
+  EyeOff,
+  BadgeCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { TEMPLATES } from "@/lib/rewardTemplates";
@@ -30,6 +32,8 @@ import { TEMPLATES } from "@/lib/rewardTemplates";
 interface ScanResultsListProps {
   results: ScanResult[];
 }
+
+type ReviewFilter = "NEW" | "REVIEWED" | "ALL";
 
 type ExpandedResult = {
   summary: Record<string, unknown>;
@@ -40,28 +44,86 @@ type ExpandedResult = {
 };
 
 export function ScanResultsList({ results }: ScanResultsListProps) {
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [items, setItems] = useState<ScanResult[]>(results);
+  const [filter, setFilter] = useState<ReviewFilter>("NEW");
+  const [ignoredIds, setIgnoredIds] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const counts = useMemo(
+    () => ({
+      NEW: items.filter((item) => item.reviewStatus === "NEW").length,
+      REVIEWED: items.filter((item) => item.reviewStatus === "REVIEWED").length,
+      ALL: items.length,
+    }),
+    [items],
+  );
+
+  const visibleItems = useMemo(
+    () =>
+      filter === "ALL"
+        ? items
+        : items.filter((item) => item.reviewStatus === filter),
+    [items, filter],
+  );
+
+  const markReviewed = async (id: string) => {
+    setBusy(id);
+    try {
+      const response = await fetch(`/api/admin/scan-results/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviewStatus: "REVIEWED" }),
+      });
+      if (!response.ok) throw new Error("Failed to update");
+      setItems((current) =>
+        current.map((item) =>
+          item.id === id ? { ...item, reviewStatus: "REVIEWED" } : item,
+        ),
+      );
+    } catch {
+      alert("Failed to mark as reviewed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const ignoreCandidate = async (id: string) => {
+    setBusy(id);
+    try {
+      const response = await fetch(`/api/admin/discovered-links/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "IGNORED" }),
+      });
+      if (!response.ok) throw new Error("Failed to ignore");
+      setIgnoredIds((current) => new Set(current).add(id));
+    } catch {
+      alert("Failed to ignore candidate");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this scan result?")) return;
-    setDeleting(id);
+    setBusy(id);
     try {
       await fetch(`/api/admin/scan-results/${id}`, { method: "DELETE" });
       window.location.reload();
     } catch {
       alert("Failed to delete");
     } finally {
-      setDeleting(null);
+      setBusy(null);
     }
   };
 
-  if (results.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
         <Clock className="w-12 h-12 mx-auto mb-4 opacity-50" />
         <p className="text-lg">No scan results yet.</p>
         <p className="text-sm">
-          Configure your automation tool (n8n, etc.) to POST to{" "}
+          Run the scanner to POST results to{" "}
           <code className="bg-muted px-1 py-0.5 rounded text-xs">
             POST /api/admin/scan-results
           </code>
@@ -72,7 +134,32 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
 
   return (
     <div className="space-y-4">
-      {results.map((result) => {
+      <div className="flex flex-wrap items-center gap-2">
+        {(["NEW", "REVIEWED", "ALL"] as ReviewFilter[]).map((value) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={filter === value ? "default" : "outline"}
+            onClick={() => setFilter(value)}
+          >
+            {value === "NEW"
+              ? "Needs review"
+              : value === "REVIEWED"
+                ? "Reviewed"
+                : "All"}
+            <span className="ml-2 text-xs opacity-70">{counts[value]}</span>
+          </Button>
+        ))}
+      </div>
+
+      {visibleItems.length === 0 && (
+        <div className="text-center py-12 text-muted-foreground">
+          <CheckCircle2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+          <p className="text-lg">Nothing to review here.</p>
+        </div>
+      )}
+
+      {visibleItems.map((result) => {
         const summary = (result.summary as ExpandedResult["summary"]) || {};
         const missingRewards =
           (result.missingRewards as ExpandedResult["missingRewards"]) || [];
@@ -83,9 +170,9 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
         return (
           <Card key={result.id} className="overflow-hidden">
             <CardHeader className="pb-3">
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <CardTitle className="text-base">Scan Results</CardTitle>
                     {result.status === "COMPLETED" && (
                       <Badge variant="default" className="bg-green-600">
@@ -105,6 +192,17 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
                         Pending
                       </Badge>
                     )}
+                    {result.reviewStatus === "NEW" ? (
+                      <Badge className="bg-amber-500 text-white">
+                        <AlertTriangle className="w-3 h-3 mr-1" />
+                        Needs review
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">
+                        <BadgeCheck className="w-3 h-3 mr-1" />
+                        Reviewed
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {new Date(result.createdAt).toLocaleString()}
@@ -120,11 +218,22 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  {result.reviewStatus === "NEW" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => markReviewed(result.id)}
+                      disabled={busy === result.id}
+                    >
+                      <BadgeCheck className="w-4 h-4 mr-1" />
+                      Mark reviewed
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleDelete(result.id)}
-                    disabled={deleting === result.id}
+                    disabled={busy === result.id}
                     className="text-red-500 hover:text-red-700"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -133,7 +242,6 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
               </div>
             </CardHeader>
             <CardContent className="pb-3">
-              {/* Summary stats */}
               {summary && Object.keys(summary).length > 0 && (
                 <div className="flex flex-wrap gap-3 mb-3">
                   {typeof summary.urlsScanned === "number" && (
@@ -153,7 +261,7 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
                   )}
                   {typeof summary.missingCount === "number" && (
                     <StatBadge
-                      label="Missing"
+                      label="New"
                       value={summary.missingCount}
                       variant="warning"
                     />
@@ -165,10 +273,16 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
                       variant="danger"
                     />
                   )}
+                  {typeof summary.ignoredCount === "number" &&
+                    summary.ignoredCount > 0 && (
+                      <StatBadge
+                        label="Ignored"
+                        value={summary.ignoredCount}
+                      />
+                    )}
                 </div>
               )}
 
-              {/* Source URLs */}
               {result.sourceUrls && result.sourceUrls.length > 0 && (
                 <div className="mb-3">
                   <p className="text-xs text-muted-foreground mb-1">Sources:</p>
@@ -191,7 +305,6 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
 
               <Separator className="my-3" />
 
-              {/* Details button */}
               <DetailDialog
                 summary={summary}
                 missingRewards={missingRewards}
@@ -199,6 +312,9 @@ export function ScanResultsList({ results }: ScanResultsListProps) {
                 matches={matches}
                 sourceUrls={result.sourceUrls}
                 error={result.error}
+                ignoredIds={ignoredIds}
+                busyId={busy}
+                onIgnore={ignoreCandidate}
               />
             </CardContent>
           </Card>
@@ -240,6 +356,9 @@ function DetailDialog({
   matches,
   sourceUrls,
   error,
+  ignoredIds,
+  busyId,
+  onIgnore,
 }: {
   summary: Record<string, unknown>;
   missingRewards: Record<string, unknown>[];
@@ -247,8 +366,16 @@ function DetailDialog({
   matches: Record<string, unknown>[];
   sourceUrls: string[];
   error: string | null;
+  ignoredIds: Set<string>;
+  busyId: string | null;
+  onIgnore: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+
+  const visibleMissing = missingRewards.filter((reward) => {
+    const id = reward.discoveredLinkId;
+    return typeof id !== "string" || !ignoredIds.has(id);
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -263,7 +390,6 @@ function DetailDialog({
         </DialogHeader>
         <ScrollArea className="h-full max-h-[60vh] pr-4">
           <div className="space-y-6">
-            {/* Error */}
             {error && (
               <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
                 <p className="text-sm text-red-700 dark:text-red-400">
@@ -273,16 +399,20 @@ function DetailDialog({
               </div>
             )}
 
-            {/* Missing Rewards */}
-            {missingRewards.length > 0 && (
-              <Section title={`Missing Rewards (${missingRewards.length})`}>
-                {missingRewards.map((r, i) => (
-                  <RewardItem key={i} reward={r} type="missing" />
+            {visibleMissing.length > 0 && (
+              <Section title={`Missing Rewards (${visibleMissing.length})`}>
+                {visibleMissing.map((reward, i) => (
+                  <RewardItem
+                    key={i}
+                    reward={reward}
+                    type="missing"
+                    busyId={busyId}
+                    onIgnore={onIgnore}
+                  />
                 ))}
               </Section>
             )}
 
-            {/* Expired Rewards */}
             {expiredRewards.length > 0 && (
               <Section
                 title={`Possibly Expired Rewards (${expiredRewards.length})`}
@@ -293,7 +423,6 @@ function DetailDialog({
               </Section>
             )}
 
-            {/* Matches */}
             {matches.length > 0 && (
               <Section title={`Matches (${matches.length})`}>
                 {matches.map((r, i) => (
@@ -302,7 +431,24 @@ function DetailDialog({
               </Section>
             )}
 
-            {/* Raw summary */}
+            {sourceUrls.length > 0 && (
+              <Section title="Sources">
+                <div className="space-y-1">
+                  {sourceUrls.map((url, i) => (
+                    <a
+                      key={i}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block text-xs text-blue-600 hover:underline"
+                    >
+                      {url}
+                    </a>
+                  ))}
+                </div>
+              </Section>
+            )}
+
             {summary && Object.keys(summary).length > 0 && (
               <Section title="Summary">
                 <pre className="text-xs bg-muted p-3 rounded-lg overflow-x-auto">
@@ -335,9 +481,13 @@ function Section({
 function RewardItem({
   reward,
   type,
+  busyId,
+  onIgnore,
 }: {
   reward: Record<string, unknown>;
   type: "missing" | "expired" | "match";
+  busyId?: string | null;
+  onIgnore?: (id: string) => void;
 }) {
   const borderColor =
     type === "missing"
@@ -346,19 +496,23 @@ function RewardItem({
         ? "border-red-200 dark:border-red-800"
         : "border-blue-200 dark:border-blue-800";
 
-  // Build the prefill URL for missing rewards so the admin can create them
-  // directly from the scan UI.
+  const discoveredLinkId =
+    typeof reward.discoveredLinkId === "string"
+      ? reward.discoveredLinkId
+      : undefined;
+
   let createUrl: string | undefined;
   if (type === "missing") {
     const title = String(reward.title ?? reward.rewardId ?? "");
     const slug = String(reward.suggestedSlug ?? reward.rewardId ?? "");
     const claimUrl = String(reward.claimLink ?? "");
-    const platformName = String(reward.game ?? "");
+    const platformName = String(reward.platform ?? reward.game ?? "");
     const params = new URLSearchParams();
     if (title) params.set("title", title);
     if (slug) params.set("slug", slug);
     if (claimUrl) params.set("claimUrl", claimUrl);
     if (platformName) params.set("platformName", platformName);
+    if (discoveredLinkId) params.set("discoveredLinkId", discoveredLinkId);
     params.set("fromScan", "1");
     createUrl = `/admin/rewards/new?${params.toString()}`;
   }
@@ -367,17 +521,31 @@ function RewardItem({
     <div className={`p-3 mb-2 border rounded-lg bg-muted/30 ${borderColor}`}>
       {createUrl && (
         <div className="mb-2 space-y-2">
-          <Button
-            variant="outline"
-            size="sm"
-            asChild
-            className="text-green-700 border-green-400 hover:bg-green-50 dark:text-green-400 dark:border-green-700 dark:hover:bg-green-950 w-full"
-          >
-            <Link href={createUrl}>
-              <Plus className="w-3.5 h-3.5 mr-1" />
-              Create as Reward (Blank)
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="text-green-700 border-green-400 hover:bg-green-50 dark:text-green-400 dark:border-green-700 dark:hover:bg-green-950 flex-1"
+            >
+              <Link href={createUrl}>
+                <Plus className="w-3.5 h-3.5 mr-1" />
+                Create as Reward (Blank)
+              </Link>
+            </Button>
+            {discoveredLinkId && onIgnore && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-muted-foreground"
+                disabled={busyId === discoveredLinkId}
+                onClick={() => onIgnore(discoveredLinkId)}
+              >
+                <EyeOff className="w-3.5 h-3.5 mr-1" />
+                Ignore
+              </Button>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-2">
             {TEMPLATES.filter((t) => t.id !== "NONE").map((template) => {
               const tParams = new URLSearchParams();
@@ -386,11 +554,13 @@ function RewardItem({
                 reward.suggestedSlug ?? reward.rewardId ?? "",
               );
               const claimUrl = String(reward.claimLink ?? "");
-              const platformName = String(reward.game ?? "");
+              const platformName = String(reward.platform ?? reward.game ?? "");
               if (title) tParams.set("title", title);
               if (slug) tParams.set("slug", slug);
               if (claimUrl) tParams.set("claimUrl", claimUrl);
               if (platformName) tParams.set("platformName", platformName);
+              if (discoveredLinkId)
+                tParams.set("discoveredLinkId", discoveredLinkId);
               tParams.set("fromScan", "1");
               tParams.set("template", template.id);
               const tUrl = `/admin/rewards/new?${tParams.toString()}`;

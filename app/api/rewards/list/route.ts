@@ -72,6 +72,10 @@ export async function GET(req: NextRequest) {
         status: true,
         claimUrl: true,
         platformId: true,
+        contents: {
+          where: { type: "code" },
+          select: { value: true },
+        },
       },
     });
 
@@ -87,6 +91,7 @@ export async function GET(req: NextRequest) {
           name: string;
           status: string;
           links: string[];
+          codes: string[];
         }[];
       }
     > = {};
@@ -105,6 +110,9 @@ export async function GET(req: NextRequest) {
         name: reward.title,
         status: reward.status,
         links: reward.claimUrl ? [reward.claimUrl] : [],
+        codes: reward.contents
+          .map((content) => content.value)
+          .filter((value): value is string => Boolean(value && value.trim())),
       });
     }
 
